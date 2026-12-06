@@ -2255,19 +2255,8 @@
         }
 
         function updateLeaderboardAfterMatch(teamsData) {
-            // Simple simulation: bump a couple random players' wins
-            const allInMatch = [...teamsData.teamA, ...teamsData.teamB];
-            const winnerTeam = Math.random() > 0.5 ? teamsData.teamA : teamsData.teamB;
-            
-            winnerTeam.forEach(player => {
-                const idx = players.findIndex(p => p.id === player.id);
-                if (idx !== -1) {
-                    players[idx].wins += 1;
-                    players[idx].gamesPlayed += 1;
-                }
-            });
-            
-            // Refresh leaderboard if on compete tab
+            // Leaderboard wins and games played come from real saved player data only.
+            // (Removed: a random local "simulation" that gave a random team an extra win.)
             if (document.getElementById('section-compete').classList.contains('active')) {
                 renderLeaderboard();
             }
@@ -2592,9 +2581,9 @@
         }
 
         function applyFiltersAndClose() {
-            // For demo, just show all and close
+            // Filters are not wired up yet: show everyone and say so honestly.
             document.getElementById('filters-modal').remove();
-            showToast("Filters applied (demo mode — showing all active ballers)");
+            showToast("Filters aren't available yet. Showing all active ballers.");
         }
 
         // Safe storage (file:// and strict browsers block localStorage → SecurityError)
