@@ -632,10 +632,10 @@
                     <div>
                         <div class="flex items-center gap-x-3">
                             <div class="px-4 py-1.5 bg-[#39FF14]/10 text-[#39FF14] text-xs font-mono tracking-[1.5px] rounded-2xl" style="box-shadow: 0 0 10px rgba(57,255,20,0.2);">AI MATCHMAKER v2.4</div>
-                            <div class="text-[#FF10F0] text-sm font-medium" style="text-shadow: 0 0 8px rgba(255,16,240,0.4);">92% BALANCE SCORE</div>
+                            <div id="balance-score" class="text-[#FF10F0] text-sm font-medium" style="text-shadow: 0 0 8px rgba(255,16,240,0.4);"></div>
                         </div>
                         <h3 class="text-3xl font-bold tracking-tighter mt-2">Your Squads Are Ready</h3>
-                        <p class="text-zinc-400">5v5 • Suggested: <span id="suggested-court" class="font-medium text-white"></span></p>
+                        <p class="text-zinc-400"><span id="teams-format">5v5</span> • Suggested: <span id="suggested-court" class="font-medium text-white"></span></p>
                     </div>
                     <button onclick="hideTeamsModal()" class="text-zinc-400 hover:text-white p-2">
                         <i class="fa-solid fa-times text-2xl"></i>
@@ -2021,7 +2021,7 @@
         // Generate balanced teams with "AI"
         function generateBalancedTeams(availablePlayers = null) {
             let playerPool = availablePlayers || players.filter(p => p.online || p.availability === "Now");
-            pool = [...pool];
+            let pool = [...playerPool];
 
             // Need at least 6 active users for a real match (3v3); prefer 10 for 5v5
             if (pool.length < 6) {
@@ -2051,8 +2051,13 @@
             const avgA = (sumA / teamA.length).toFixed(1);
             const avgB = (sumB / teamB.length).toFixed(1);
 
-            const pool = (typeof visibleCourts === 'function' ? visibleCourts() : ALL_COURTS).map(c => c.name);
-            const suggestedCourt = pool[Math.floor(Math.random() * pool.length)] || "Lake Eola Park Courts";
+            // Real balance score: 100 = identical team skill averages; each full skill point
+            // of difference costs ~14 points (skill scale is 3-10).
+            const diff = Math.abs(sumA / teamA.length - sumB / teamB.length);
+            const balanceScore = Math.max(0, Math.min(100, Math.round(100 - (diff / 7) * 100)));
+
+            const courtNames = (typeof visibleCourts === 'function' ? visibleCourts() : ALL_COURTS).map(c => c.name);
+            const suggestedCourt = courtNames[Math.floor(Math.random() * courtNames.length)] || "Lake Eola Park Courts";
 
             return {
                 teamA,
@@ -2061,7 +2066,7 @@
                 avgB,
                 teamSize,
                 suggestedCourt,
-                balanceScore: Math.floor(88 + Math.random() * 10)
+                balanceScore
             };
         }
 
@@ -2104,6 +2109,10 @@
             if (!teamsData) return;
 
             courtEl.textContent = teamsData.suggestedCourt;
+            const scoreEl = document.getElementById('balance-score');
+            if (scoreEl) scoreEl.textContent = (typeof teamsData.balanceScore === 'number') ? teamsData.balanceScore + '% BALANCE SCORE' : '';
+            const formatEl = document.getElementById('teams-format');
+            if (formatEl && teamsData.teamSize) formatEl.textContent = teamsData.teamSize + 'v' + teamsData.teamSize;
             const sizeLabel = (teamsData.teamSize || teamsData.teamA.length) + ' PLAYERS';
 
             let html = `
